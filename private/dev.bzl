@@ -55,8 +55,13 @@ def _electron_dev_impl(ctx):
         if d.endswith("/node_modules") and (nm_dir == None or len(d) < len(nm_dir)):
             nm_dir = d
     if nm_dir == None:
-        fail("electron_dev(%s): node_modules target exposes no files; pass " % ctx.label.name +
-             "the app's npm_link_all_packages target.")
+        fail(
+            "electron_dev(%s): node_modules target exposes no files.\n" % ctx.label.name +
+            "Link packages in BUILD.bazel with:\n" +
+            '  load("@npm//:defs.bzl", "npm_link_all_packages")\n' +
+            '  npm_link_all_packages(name = "node_modules")\n' +
+            'and pass node_modules = [":node_modules"] to electron_dev() (or node_modules = ":node_modules" to electron_app()).',
+        )
 
     dev_server = None
     if ctx.attr.dev_server:

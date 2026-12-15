@@ -10,7 +10,7 @@ Creates the standard target family for one app:
 - <name>.package                linux + windows artifacts (CI defaults)
 
 The app's bundles are inputs, not generated here: webpack (aspect_rules_webpack),
-vite (rules_vite) or plain filegroups all work — whatever produces the dist
+vite (rules_vite), or plain filegroups all work: whatever produces the dist
 layout is the consumer's choice. The hermeticity inputs come from the
 electron_cache (Electron binary) and builder_tools (packaging
 toolsets) module extensions, both shipped by this ruleset.
@@ -255,9 +255,16 @@ def electron_app(
         required_tools = _TARGET_TOOLS.get(builder_target, [])
         if required_tools and not builder_tools:
             fail(
-                "electron_app(%s): target %s needs the packaging toolsets; " % (name, target) +
-                "declare the builder_tools extension and pass " +
-                "\"@electron_builder_tools\" as builder_tools.",
+                "electron_app(%s): target %s requires packaging toolsets (%s).\n" % (
+                    name,
+                    target,
+                    ", ".join(required_tools),
+                ) +
+                "Add to MODULE.bazel:\n" +
+                '  builder_tools = use_extension("@rules_electron//:extensions.bzl", "builder_tools")\n' +
+                "  builder_tools.builder()\n" +
+                '  use_repo(builder_tools, "electron_builder_tools")\n' +
+                'Then pass builder_tools = "@electron_builder_tools" to electron_app().',
             )
 
         for arch in archs:

@@ -76,6 +76,7 @@ _builder_tools_repo = repository_rule(
 def _builder_tools_ext_impl(module_ctx):
     for _mod in module_ctx.modules:
         _builder_tools_repo(name = "electron_builder_tools")
+    return module_ctx.extension_metadata(reproducible = True)
 
 builder_tools = module_extension(
     implementation = _builder_tools_ext_impl,
@@ -85,4 +86,63 @@ builder_tools = module_extension(
                   "(@electron_builder_tools). Declare once.",
         ),
     },
+)
+
+_RCODESIGN_RELEASES = {
+    "rcodesign_aarch64_apple_darwin": {
+        "sha256": "d1a532150adaf90048260d76359261aa716abafc45c53c5dc18845029184334a",
+        "strip_prefix": "apple-codesign-0.29.0-aarch64-apple-darwin",
+        "url": "https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F0.29.0/apple-codesign-0.29.0-aarch64-apple-darwin.tar.gz",
+    },
+    "rcodesign_aarch64_unknown_linux_musl": {
+        "sha256": "4af92c87ddf52f5f2d1258a3b4e56c7dcb8f1b2468df744976c5f139e031961f",
+        "strip_prefix": "apple-codesign-0.29.0-aarch64-unknown-linux-musl",
+        "url": "https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F0.29.0/apple-codesign-0.29.0-aarch64-unknown-linux-musl.tar.gz",
+    },
+    "rcodesign_x86_64_apple_darwin": {
+        "sha256": "14ef11bedd51a8d95eafd767939ae96d5900e5a61511bef75bb21db6e7c74140",
+        "strip_prefix": "apple-codesign-0.29.0-x86_64-apple-darwin",
+        "url": "https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F0.29.0/apple-codesign-0.29.0-x86_64-apple-darwin.tar.gz",
+    },
+    "rcodesign_x86_64_unknown_linux_musl": {
+        "sha256": "dbe85cedd8ee4217b64e9a0e4c2aef92ab8bcaaa41f20bde99781ff02e600002",
+        "strip_prefix": "apple-codesign-0.29.0-x86_64-unknown-linux-musl",
+        "url": "https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F0.29.0/apple-codesign-0.29.0-x86_64-unknown-linux-musl.tar.gz",
+    },
+}
+
+def _rcodesign_repo_impl(rctx):
+    rctx.download_and_extract(
+        url = rctx.attr.url,
+        sha256 = rctx.attr.sha256,
+        strip_prefix = rctx.attr.strip_prefix,
+    )
+    rctx.file(
+        "BUILD.bazel",
+        'exports_files(["rcodesign"], visibility = ["//visibility:public"])\n',
+    )
+
+_rcodesign_repo = repository_rule(
+    implementation = _rcodesign_repo_impl,
+    attrs = {
+        "sha256": attr.string(mandatory = True),
+        "strip_prefix": attr.string(mandatory = True),
+        "url": attr.string(mandatory = True),
+    },
+    doc = "Downloads one pinned apple-codesign (rcodesign) binary archive.",
+)
+
+def _rcodesign_tools_ext_impl(module_ctx):
+    for name, spec in sorted(_RCODESIGN_RELEASES.items()):
+        _rcodesign_repo(
+            name = name,
+            url = spec["url"],
+            sha256 = spec["sha256"],
+            strip_prefix = spec["strip_prefix"],
+        )
+    return module_ctx.extension_metadata(reproducible = True)
+
+rcodesign_tools = module_extension(
+    implementation = _rcodesign_tools_ext_impl,
+    doc = "Internal module extension providing the SHA-256-pinned rcodesign binaries for ad-hoc macOS signing on Linux/macOS.",
 )

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "rules_electron",
+  "description": "Hermetic Bazel (bzlmod) rules for packaging and running Electron applications offline with electron-builder.",
+  "folders": [
+    "docs",
+    ".agents/skills/rules-electron"
+  ],
+  "excludeFolders": [
+    "private/tools",
+    "e2e"
+  ],
+  "excludeFiles": [
+    "MODULE.bazel.lock",
+    "e2e/app/pnpm-lock.yaml",
+    "e2e/app/MODULE.bazel.lock"
+  ],
+  "rules": [
+    "Always use bzlmod with bazel_dep(name = \"rules_electron\", version = \"0.1.0\") and Bazel >= 8.0.0.",
+    "Always declare builder_tools and electron_caches extensions in MODULE.bazel for offline packaging.",
+    "Always include 7zip-bin, electron, and electron-builder in package.json devDependencies."
+  ]
+}

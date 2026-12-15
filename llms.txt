@@ -1,0 +1,124 @@
+# rules_electron
+
+> Hermetic Bazel (bzlmod, Bazel >= 8.0.0) rules for packaging and running Electron applications offline with `electron-builder`.
+
+## Install (MODULE.bazel)
+
+```starlark
+bazel_dep(name = "rules_electron", version = "0.1.0")
+bazel_dep(name = "aspect_rules_js", version = "3.1.2")
+bazel_dep(name = "rules_nodejs", version = "6.7.4")
+bazel_dep(name = "platforms", version = "0.0.11")
+
+node = use_extension("@rules_nodejs//nodejs:extensions.bzl", "node", dev_dependency = True)
+node.toolchain(node_version = "22.14.0")
+use_repo(node, "nodejs")
+
+npm = use_extension("@aspect_rules_js//npm:extensions.bzl", "npm", dev_dependency = True)
+npm.npm_translate_lock(
+    name = "npm",
+    pnpm_lock = "//:pnpm-lock.yaml",
+    verify_node_modules_ignored = "//:.bazelignore",
+)
+use_repo(npm, "npm")
+
+builder_tools = use_extension("@rules_electron//:extensions.bzl", "builder_tools")
+builder_tools.builder()
+use_repo(builder_tools, "electron_builder_tools")
+
+caches = use_extension("@rules_electron//:extensions.bzl", "electron_caches")
+caches.cache(
+    package_json = "//:package.json",
+    platforms = {
+        "linux": ["x64", "arm64"],
+        "macos": ["arm64", "x64"],
+    },
+)
+use_repo(caches, "electron_cache_v37_6_1")
+```
+
+Notes:
+- Repo name created by `electron_caches` is `electron_cache_v<major>_<minor>_<patch>`, derived from the `electron` version in `package.json` (`dependencies` or `devDependencies`).
+- `package.json` must include `electron`, `electron-builder`, and `7zip-bin` (in `devDependencies` or `dependencies`).
+- `.bazelignore` must list `node_modules`.
+
+## Minimal BUILD.bazel
+
+```starlark
+load("@npm//:defs.bzl", "npm_link_all_packages")
+load("@rules_electron//:defs.bzl", "electron_app")
+
+npm_link_all_packages(name = "node_modules")
+
+electron_app(
+    name = "my_app",
+    app_main = "dist/main.js",
+    archs = ["x64"],
+    builder_tools = "@electron_builder_tools",
+    bundles = {"app": ":app_files"},
+    electron_builder_config = "electron-builder.json",
+    electron_cache = "@electron_cache_v37_6_1",
+    node_modules = ":node_modules",
+    package_json = "package.json",
+    targets = ["tar.gz", "appimage"],
+)
+```
+
+## Public Rules (`@rules_electron//:defs.bzl`)
+
+| Rule / Macro | Purpose | Key Attributes |
+| --- | --- | --- |
+| `electron_app` | Standard target family for one app (`name` must end with `_app`) | `bundles`, `renderer`, `node_modules`, `package_json`, `electron_builder_config`, `electron_cache`, `builder_tools`, `targets`, `archs`, `app_main`, `dev_server`, `native_addons` |
+| `electron_builder` | Single hermetic packaging action (`block-network: 1`) | `bundles`, `config`, `package_json`, `node_modules`, `runner`, `target`, `arch`, `electron_cache`, `builder_cache`, `codesign` |
+| `electron_dev` | Launches Electron locally (`bazel run`) with optional HMR `dev_server` | `bundles`, `package_json`, `electron_zip`, `node_modules`, `renderer`, `dev_server`, `dev_server_url`, `dev_server_env`, `env` |
+| `node_addon` | Compiles macOS N-API `.node` addon offline with host `xcrun clang++` | `srcs`, `module_name`, `node_headers`, `arch`, `includes`, `defines`, `frameworks`, `weak_frameworks` |
+
+## Generated Targets for `electron_app(name = "my_app", ...)`
+
+- `//:my.dev`: launches the app locally (`bazel run //:my.dev`).
+- `//:my.packager`: `js_binary` wrapper for `electron-builder` + `7zip-bin`.
+- `//:my.package.<target>.<arch>`: single TreeArtifact directory (`.` and `-` and `:` replaced by `_`).
+- `//:my.package.<target>`: filegroup across all `archs` for one target.
+- `//:my.package.<platform>`: filegroup for `linux`, `macos`, or `windows`.
+- `//:my.package`: aggregate of Linux, Windows, and host-independent macOS archives (`mac:zip`, `mac:tar.gz`).
+
+## Module Extensions (`@rules_electron//:extensions.bzl`)
+
+- `electron_caches`: reads `electron` version from `package_json`, verifies release zips via `SHASUMS256.txt`, exposes `@electron_cache_vX_Y_Z//:zip_<platform>_<arch>` (`linux`, `macos`, `windows`). Optional `mirror` and `shasums_sha256` for air-gapped mirrors.
+- `builder_tools`: exposes `@electron_builder_tools` with SHA-256-pinned `appimage`, `win_code_sign`, `nsis`, `nsis_resources`, `dmgbuild_arm64`, `dmgbuild_x86_64`.
+- `node_headers` (`use_repo_rule`): fetches pinned Electron Node headers for `node_addon` (`@electron_node_headers//:node_api_h` and `//:node_api`).
+
+## HMR with rules_vite
+
+```starlark
+load("@rules_vite//:defs.bzl", "vite_run")
+
+vite_run(
+    name = "renderer.dev",
+    args = ["--port", "5173", "--strictPort"],
+    node_modules = ":node_modules",
+)
+
+electron_app(
+    name = "my_app",
+    dev_server = ":renderer.dev",
+    dev_server_url = "http://localhost:5173",
+    dev_server_env = "VITE_DEV_SERVER_URL",
+    ...
+)
+```
+
+## Common Errors and Fixes
+
+1. **Missing `builder_tools`**: `appimage`, `dmg`, `mas`, `pkg`, `nsis`, `portable`, `appx` require `builder_tools = "@electron_builder_tools"` from the `builder_tools` extension.
+2. **Missing `electron_caches` entry**: `electron_app` fails or hits `block-network` if `platforms` in `caches.cache(...)` omits a requested `(platform, arch)`.
+3. **Missing `7zip-bin`**: add `7zip-bin` to `package.json` `devDependencies` and lockfile; `packager.mjs` requires `7za`.
+4. **macOS `dmg`/`pkg`/`mas` on Linux**: these require a macOS host (`target_compatible_with = ["@platforms//os:macos"]`). Use `mac:zip` or `mac:tar.gz` to package macOS archives on Linux (signed ad hoc via `rcodesign`).
+5. **Windows icon stamping on Linux**: Wine is off by default; set `env = {"ELECTRON_BUILDER_WINE": "1"}` only when Wine is installed on the runner.
+6. **`name` must end with `_app`**: `electron_app(name = "foo_app")` creates `foo.dev` and `foo.package`.
+
+## Links
+
+- API reference: `docs/api/defs.md`
+- Complete example: `e2e/app/`
+- Repository: https://github.com/itstar-tech/rules_electron

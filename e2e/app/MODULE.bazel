@@ -5,6 +5,9 @@ module(
 
 bazel_dep(name = "rules_electron", version = "0.1.0")
 bazel_dep(name = "aspect_rules_js", version = "3.1.2")
+
+bazel_dep(name = "bazel_skylib", version = "1.9.0", dev_dependency = True)
+
 bazel_dep(name = "platforms", version = "0.0.11")
 bazel_dep(name = "rules_nodejs", version = "6.7.4")
 
@@ -33,8 +36,14 @@ caches = use_extension("@rules_electron//:extensions.bzl", "electron_caches")
 caches.cache(
     package_json = "//:package.json",
     platforms = {
-        "linux": ["x64", "arm64"],
-        "macos": ["arm64", "x64"],
+        "linux": [
+            "x64",
+            "arm64",
+        ],
+        "macos": [
+            "arm64",
+            "x64",
+        ],
     },
 )
 use_repo(caches, "electron_cache_v37_6_1")

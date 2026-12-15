@@ -1,0 +1,16 @@
+name: Buildifier
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Check Starlark formatting
+        run: bazel run //:buildifier -- --mode=check -r .

@@ -1,3 +1,4 @@
+load("@bazel_skylib//rules:build_test.bzl", "build_test")
 load("@npm//:defs.bzl", "npm_link_all_packages")
 load("@rules_electron//:defs.bzl", "electron_app", "electron_dev")
 
@@ -46,4 +47,13 @@ electron_dev(
     node_modules = [":node_modules"],
     package_json = "package.json",
     visibility = ["//visibility:public"],
+)
+
+build_test(
+    name = "smoke_test",
+    targets = [
+        ":app.dev",
+        ":demo.dev",
+        ":demo.package",
+    ],
 )

@@ -2,7 +2,7 @@
 
 electron_caches: one repository per declared app, with the Electron zips for
 the version the APP's package.json declares (dependencies or
-devDependencies) — the same source electron-builder reads — and checksums
+devDependencies), the same source electron-builder reads, and checksums
 taken from that release's SHASUMS256.txt, the same trust model as
 electron's own installer. No manual version or checksum tables: bump the
 electron devDependency and the cache follows.
@@ -27,9 +27,13 @@ def _read_electron_version(package_json_content):
         deps = content.get(section, {})
         if "electron" in deps:
             return deps["electron"].lstrip("^~>=< v ")
-    fail("electron_caches: no electron dependency found in the given " +
-         "package.json; add electron to dependencies or devDependencies " +
-         "so the cache version can be derived.")
+    fail(
+        "electron_caches: no 'electron' dependency found in the given package.json.\n" +
+        'Add "electron": "<version>" to dependencies or devDependencies, then declare in MODULE.bazel:\n' +
+        '  caches = use_extension("@rules_electron//:extensions.bzl", "electron_caches")\n' +
+        '  caches.cache(package_json = "//:package.json", platforms = {"linux": ["x64"], "macos": ["arm64"]})\n' +
+        '  use_repo(caches, "electron_cache_v<major>_<minor>_<patch>")',
+    )
 
 def _electron_cache_repo_impl(rctx):
     version = rctx.attr.version
@@ -90,8 +94,12 @@ def _shasum_for(shasums_content, filename):
         target = line[sep:].strip().lstrip("*")
         if target == filename:
             return line[:sep]
-    fail("electron_caches: %s not found in SHASUMS256.txt; check the " % filename +
-         "electron version and platform-arch combos.")
+    fail(
+        "electron_caches: %s not found in SHASUMS256.txt.\n" % filename +
+        "Verify the electron version in package.json and your platforms map in MODULE.bazel, e.g.:\n" +
+        '  caches = use_extension("@rules_electron//:extensions.bzl", "electron_caches")\n' +
+        '  caches.cache(package_json = "//:package.json", platforms = {"linux": ["x64"], "macos": ["arm64"]})',
+    )
 
 def _electron_caches_impl(module_ctx):
     seen = {}
@@ -145,8 +153,16 @@ _HEADERS_SHAS = {
 def _node_headers_impl(rctx):
     sha = _HEADERS_SHAS.get(rctx.attr.version)
     if not sha:
-        fail("node_headers: no pinned sha256 for node headers %s; add it to " % rctx.attr.version +
-             "_HEADERS_SHAS in @rules_electron//private:caches.bzl.")
+        fail(
+            "node_headers: no pinned sha256 for Electron %s (pinned versions: %s).\n" % (
+                rctx.attr.version,
+                ", ".join(sorted(_HEADERS_SHAS.keys())),
+            ) +
+            "Add the SHA-256 of node-v%s-headers.tar.gz to _HEADERS_SHAS in @rules_electron//private:caches.bzl,\n" % rctx.attr.version +
+            "or pin one of the supported versions in MODULE.bazel:\n" +
+            '  node_headers = use_repo_rule("@rules_electron//:extensions.bzl", "node_headers")\n' +
+            '  node_headers(name = "electron_node_headers", version = "37.6.1")',
+        )
     rctx.download_and_extract(
         url = "https://electronjs.org/headers/v%s/node-v%s-headers.tar.gz" % (rctx.attr.version, rctx.attr.version),
         sha256 = sha,
