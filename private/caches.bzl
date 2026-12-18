@@ -197,6 +197,7 @@ _CC_LIBRARY_BZL = str(Label("@rules_cc//cc:cc_library.bzl"))
 _HEADERS_SHAS = {
     "29.3.0": "25a44510bd7de8b085b1bccdc353d0745b76ae49b26f0760a5518ddb1e95bbea",
     "37.6.1": "9436cc46b45139cba2bc785776abd9884bc927ee43140a387c6574242d7ff05b",
+    "45.2.1": "de7cfd4b8ee8d18eea88644d4514fe5944da97168663c7458758a63a6fce7eee",
 }
 
 def _node_headers_impl(rctx):
