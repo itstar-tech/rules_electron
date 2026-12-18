@@ -86,7 +86,7 @@ electron_app(
 
 - `electron_caches`: reads `electron` version from `package_json`, verifies release zips via `SHASUMS256.txt`, exposes `@electron_cache_vX_Y_Z//:zip_<platform>_<arch>` (`linux`, `macos`, `windows`). Optional `mirror` and `shasums_sha256` for air-gapped mirrors.
 - `builder_tools`: exposes `@electron_builder_tools` with SHA-256-pinned `appimage`, `win_code_sign`, `nsis`, `nsis_resources`, `dmgbuild_arm64`, `dmgbuild_x86_64`.
-- `node_headers` (`use_repo_rule`): fetches pinned Electron Node headers for `node_addon` (`@electron_node_headers//:node_api_h` and `//:node_api`).
+- `node_headers` (`use_repo_rule`): fetches Electron Node headers for `node_addon` (`@electron_node_headers//:node_api_h` and `//:node_api`); `sha256` is required for versions rules_electron does not pin.
 
 ## HMR with rules_vite
 

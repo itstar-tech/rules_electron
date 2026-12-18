@@ -153,17 +153,16 @@ _HEADERS_SHAS = {
 }
 
 def _node_headers_impl(rctx):
-    sha = _HEADERS_SHAS.get(rctx.attr.version)
+    sha = rctx.attr.sha256 or _HEADERS_SHAS.get(rctx.attr.version)
     if not sha:
         fail(
-            "node_headers: no pinned sha256 for Electron %s (pinned versions: %s).\n" % (
+            "node_headers: no sha256 for Electron %s (built-in versions: %s).\n" % (
                 rctx.attr.version,
                 ", ".join(sorted(_HEADERS_SHAS.keys())),
             ) +
-            "Add the SHA-256 of node-v%s-headers.tar.gz to _HEADERS_SHAS in @rules_electron//private:caches.bzl,\n" % rctx.attr.version +
-            "or pin one of the supported versions in MODULE.bazel:\n" +
+            "Pass the SHA-256 of node-v%s-headers.tar.gz in MODULE.bazel:\n" % rctx.attr.version +
             '  node_headers = use_repo_rule("@rules_electron//:extensions.bzl", "node_headers")\n' +
-            '  node_headers(name = "electron_node_headers", version = "37.6.1")',
+            '  node_headers(name = "electron_node_headers", version = "%s", sha256 = "<sha256>")' % rctx.attr.version,
         )
     rctx.download_and_extract(
         url = "https://electronjs.org/headers/v%s/node-v%s-headers.tar.gz" % (rctx.attr.version, rctx.attr.version),
@@ -194,6 +193,10 @@ def _node_headers_impl(rctx):
 node_headers = repository_rule(
     implementation = _node_headers_impl,
     attrs = {
+        "sha256": attr.string(
+            doc = "SHA-256 of node-v<version>-headers.tar.gz. Optional for " +
+                  "the versions rules_electron pins itself.",
+        ),
         "version": attr.string(
             mandatory = True,
             doc = "Electron version; the headers line up with its embedded Node.",
