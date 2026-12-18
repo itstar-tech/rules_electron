@@ -1,6 +1,7 @@
 load("@bazel_skylib//rules:build_test.bzl", "build_test")
 load("@npm//:defs.bzl", "npm_link_all_packages")
 load("@rules_electron//:defs.bzl", "electron_app", "electron_dev")
+load(":runner_tools.bzl", "RUNNER_TOOLS")
 
 npm_link_all_packages(name = "node_modules")
 
@@ -20,6 +21,7 @@ electron_app(
     },
     node_modules = ":node_modules",
     package_json = "package.json",
+    runner_tools = RUNNER_TOOLS,
     targets = [
         "tar.gz",
         "appimage",
