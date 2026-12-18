@@ -25,7 +25,7 @@ electron_builder(<a href="#electron_builder-name">name</a>, <a href="#electron_b
 | <a id="electron_builder-name"></a>name |  A unique name for this target.   | <a href="https://bazel.build/concepts/labels#target-names">Name</a> | required |  |
 | <a id="electron_builder-resources"></a>resources |  Additional resource files/dirs staged preserving their package-relative paths.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 | <a id="electron_builder-app_main"></a>app_main |  Main-process entry point inside the package.   | String | optional |  `"index.js"`  |
-| <a id="electron_builder-arch"></a>arch |  Target architecture: x64, arm64, ia32, universal.   | String | optional |  `"x64"`  |
+| <a id="electron_builder-arch"></a>arch |  Target architecture: x64, arm64, ia32, armv7l, universal.   | String | optional |  `"x64"`  |
 | <a id="electron_builder-builder_cache"></a>builder_cache |  The pinned packaging toolset archives (@electron_builder_tools filegroups); pre-populates ELECTRON_BUILDER_CACHE so no toolset is downloaded.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 | <a id="electron_builder-bundles"></a>bundles |  Bundle output directories staged into dist/ (main, preload, renderer).   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 | <a id="electron_builder-codesign"></a>codesign |  rcodesign for macOS targets packaged off a Mac: the app is signed ad hoc before archiving, since Apple Silicon kills an arm64 binary whose signature no longer matches.   | <a href="https://bazel.build/concepts/labels">Label</a> | optional |  `None`  |

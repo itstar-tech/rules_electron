@@ -835,11 +835,18 @@ async function main() {
     x64: Arch.x64,
     arm64: Arch.arm64,
     ia32: Arch.ia32,
+    armv7l: Arch.armv7l,
     universal: Arch.universal,
   };
   const plat = platformMap[platKey];
   if (!plat) throw new Error("Unknown platform for target: " + target);
-  const archEnum = archMap[arch] || Arch.x64;
+  const archEnum = archMap[arch];
+  if (archEnum === undefined) {
+    throw new Error(
+        "Unknown arch: " + arch + " (expected one of " +
+        Object.keys(archMap).join(", ") + ")",
+    );
+  }
   stageDefaultPlatformIconCopyWhenUnset(stage, platKey, rawConfig);
   const electronBuilderTargets = plat.createTarget(builderTarget, archEnum);
   const opts = {

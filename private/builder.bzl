@@ -132,7 +132,8 @@ electron_builder = rule(
         ),
         "arch": attr.string(
             default = "x64",
-            doc = "Target architecture: x64, arm64, ia32, universal.",
+            doc = "Target architecture: x64, arm64, ia32, armv7l, universal.",
+            values = ["x64", "arm64", "ia32", "armv7l", "universal"],
         ),
         "builder_cache": attr.label_list(
             allow_files = True,
