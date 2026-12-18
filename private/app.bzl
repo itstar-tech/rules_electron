@@ -109,7 +109,7 @@ def electron_app(
         renderer_subdir: dist/ subdirectory for the renderer ('renderer' by
             default, '.' to keep the renderer's own layout).
         renderer_entrypoints: HTML entrypoints (renderer-root-relative)
-            validated after staging. Default: index.html + welcomeScreen.html.
+            validated after staging. Default: index.html.
         app_main: Main-process entry inside the package ('index.js' default;
             '.webpack/main' for forge layouts, 'electron/main.js' for
             plain-JS mains).
@@ -165,7 +165,7 @@ def electron_app(
     app_name = name[:-4]
 
     if renderer_entrypoints == None:
-        renderer_entrypoints = ["index.html", "welcomeScreen.html"]
+        renderer_entrypoints = ["index.html"]
     if runner_tools == None:
         runner_tools = ["electron-builder", "7zip-bin"]
     if "7zip-bin" not in runner_tools:

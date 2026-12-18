@@ -729,9 +729,7 @@ async function main() {
     fs.mkdirSync(rendererTargetDir, { recursive: true });
     copyRecursive(rendererAbs, rendererTargetDir);
     const expected = argList("renderer_entrypoint");
-    const entrypoints = expected.length
-      ? expected
-      : ["index.html", "welcomeScreen.html"];
+    const entrypoints = expected.length ? expected : ["index.html"];
     for (const entrypoint of entrypoints) {
       const rendererEntrypoint = path.join(rendererTargetDir, entrypoint);
       if (!fs.existsSync(rendererEntrypoint)) {

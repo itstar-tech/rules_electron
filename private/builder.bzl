@@ -184,7 +184,7 @@ electron_builder = rule(
             doc = "package.json (used for app metadata).",
         ),
         "renderer_entrypoints": attr.string_list(
-            default = ["index.html", "welcomeScreen.html"],
+            default = ["index.html"],
             doc = "HTML entrypoints (renderer-root-relative) validated after staging.",
         ),
         "renderer_subdir": attr.string(

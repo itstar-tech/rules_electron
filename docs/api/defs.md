@@ -37,7 +37,7 @@ electron_builder(<a href="#electron_builder-name">name</a>, <a href="#electron_b
 | <a id="electron_builder-package_json"></a>package_json |  package.json (used for app metadata).   | <a href="https://bazel.build/concepts/labels">Label</a> | required |  |
 | <a id="electron_builder-packaged_node_modules"></a>packaged_node_modules |  Extra npm package names force-shipped into the package node_modules (runtime requires the files matcher would drop).   | List of strings | optional |  `[]`  |
 | <a id="electron_builder-renderer_bundle"></a>renderer_bundle |  Bundle staged at dist/<renderer_subdir>/ instead of the dist root.   | <a href="https://bazel.build/concepts/labels">Label</a> | optional |  `None`  |
-| <a id="electron_builder-renderer_entrypoints"></a>renderer_entrypoints |  HTML entrypoints (renderer-root-relative) validated after staging.   | List of strings | optional |  `["index.html", "welcomeScreen.html"]`  |
+| <a id="electron_builder-renderer_entrypoints"></a>renderer_entrypoints |  HTML entrypoints (renderer-root-relative) validated after staging.   | List of strings | optional |  `["index.html"]`  |
 | <a id="electron_builder-renderer_subdir"></a>renderer_subdir |  dist/ subdirectory where the renderer bundle lands ('.' = dist root).   | String | optional |  `"renderer"`  |
 | <a id="electron_builder-runner"></a>runner |  js_binary target wrapping the packager driver with the app's node_modules.   | <a href="https://bazel.build/concepts/labels">Label</a> | required |  |
 | <a id="electron_builder-scripts"></a>scripts |  electron-builder lifecycle scripts (afterpack, afterSign, afterAllArtifactBuild).   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
@@ -101,7 +101,7 @@ Creates all targets for an Electron application.
 | <a id="electron_app-bundles"></a>bundles |  Dict kind -> bundle output label staged into dist/ (contents merged; webpack bundles, vite outputs, or filegroups).   |  none |
 | <a id="electron_app-renderer"></a>renderer |  Optional label staged at dist/<renderer_subdir>/ instead of the dist root (e.g. a vite output that owns its layout).   |  `None` |
 | <a id="electron_app-renderer_subdir"></a>renderer_subdir |  dist/ subdirectory for the renderer ('renderer' by default, '.' to keep the renderer's own layout).   |  `"renderer"` |
-| <a id="electron_app-renderer_entrypoints"></a>renderer_entrypoints |  HTML entrypoints (renderer-root-relative) validated after staging. Default: index.html + welcomeScreen.html.   |  `None` |
+| <a id="electron_app-renderer_entrypoints"></a>renderer_entrypoints |  HTML entrypoints (renderer-root-relative) validated after staging. Default: index.html.   |  `None` |
 | <a id="electron_app-app_main"></a>app_main |  Main-process entry inside the package ('index.js' default; '.webpack/main' for forge layouts, 'electron/main.js' for plain-JS mains).   |  `"index.js"` |
 | <a id="electron_app-runner_tools"></a>runner_tools |  npm packages the packager needs at runtime. Default: electron-builder + 7zip-bin (fuses-flipping apps add @electron/fuses); 7zip-bin is always appended (it extracts the packaging toolsets) and must be a dependency of the app.   |  `None` |
 | <a id="electron_app-scripts"></a>scripts |  electron-builder lifecycle scripts (afterpack, afterSign, afterAllArtifactBuild); *.bazel.js variants are wired automatically.   |  `None` |
