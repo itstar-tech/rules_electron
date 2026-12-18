@@ -653,11 +653,13 @@ function auditRedirectedHomeStayedEmpty(homeDir) {
         "packager: non-hermetic write detected in the redirected HOME: " + entry,
     );
   }
-  if (nonHermeticWrites.length === 0) {
-    console.log("[packager] hermeticity receipt: redirected HOME stayed empty");
-  } else {
-    process.exitCode = 1;
+  if (nonHermeticWrites.length > 0) {
+    throw new Error(
+        "packager: " + nonHermeticWrites.length +
+        " non-hermetic write(s) in the redirected HOME; failing the build",
+    );
   }
+  console.log("[packager] hermeticity receipt: redirected HOME stayed empty");
 }
 
 async function main() {
