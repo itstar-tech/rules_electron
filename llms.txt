@@ -38,7 +38,7 @@ use_repo(caches, "electron_cache_v37_6_1")
 ```
 
 Notes:
-- Repo name created by `electron_caches` is `electron_cache_v<major>_<minor>_<patch>`, derived from the `electron` version in `package.json` (`dependencies` or `devDependencies`).
+- Repo name created by `electron_caches` is `electron_cache_v<major>_<minor>_<patch>`, derived from the `electron` version in `package.json` (`dependencies` or `devDependencies`), which must be an exact version (`"37.6.1"`, not a range, tag, `catalog:` or `workspace:` spec).
 - `package.json` must include `electron`, `electron-builder`, and `7zip-bin` (in `devDependencies` or `dependencies`).
 - `.bazelignore` must list `node_modules`.
 

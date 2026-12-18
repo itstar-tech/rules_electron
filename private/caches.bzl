@@ -21,14 +21,40 @@ releases; the dmgbuild sha256s are the ones embedded in electron-builder's
 own dmgUtil.ts.
 """
 
-def _read_electron_version(package_json_content):
+def _is_exact_version(spec):
+    core, _, prerelease = spec.partition("-")
+    parts = core.split(".")
+    if len(parts) != 3:
+        return False
+    for part in parts:
+        if not part or not part.isdigit():
+            return False
+    if "-" in spec and not prerelease:
+        return False
+    for char in prerelease.elems():
+        if not (char.isalnum() or char in ".-"):
+            return False
+    return True
+
+def _read_electron_version(package_json_content, package_json_label):
     content = json.decode(package_json_content)
     for section in ("dependencies", "devDependencies"):
         deps = content.get(section, {})
         if "electron" in deps:
-            return deps["electron"].lstrip("^~>=< v ")
+            spec = deps["electron"].strip()
+            version = spec.removeprefix("v").removeprefix("=")
+            if not _is_exact_version(version):
+                fail(
+                    "electron_caches: %s declares \"electron\": \"%s\", which is not an exact version.\n" % (
+                        package_json_label,
+                        spec,
+                    ) +
+                    "The cache is keyed by the version electron-builder packages, so pin it exactly,\n" +
+                    'e.g. "electron": "37.6.1" (no ranges, tags, catalog: or workspace: specs).',
+                )
+            return version
     fail(
-        "electron_caches: no 'electron' dependency found in the given package.json.\n" +
+        "electron_caches: no 'electron' dependency found in %s.\n" % package_json_label +
         'Add "electron": "<version>" to dependencies or devDependencies, then declare in MODULE.bazel:\n' +
         '  caches = use_extension("@rules_electron//:extensions.bzl", "electron_caches")\n' +
         '  caches.cache(package_json = "//:package.json", platforms = {"linux": ["x64"], "macos": ["arm64"]})\n' +
@@ -105,7 +131,10 @@ def _electron_caches_impl(module_ctx):
     seen = {}
     for mod in module_ctx.modules:
         for tag in mod.tags.cache:
-            version = _read_electron_version(module_ctx.read(module_ctx.path(tag.package_json)))
+            version = _read_electron_version(
+                module_ctx.read(module_ctx.path(tag.package_json)),
+                tag.package_json,
+            )
             if version in seen:
                 continue
             seen[version] = tag.package_json
@@ -129,8 +158,8 @@ electron_caches = module_extension(
                 ),
                 "package_json": attr.label(
                     mandatory = True,
-                    doc = "The app package.json; its electron dependency version " +
-                          "drives the cache.",
+                    doc = "The app package.json; its electron dependency, pinned " +
+                          "to an exact version, drives the cache.",
                 ),
                 "platforms": attr.string_list_dict(
                     mandatory = True,
