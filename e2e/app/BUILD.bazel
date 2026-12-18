@@ -17,6 +17,7 @@ electron_app(
     electron_cache = "@electron_cache_v37_6_1",
     env = {
         "NODE_ENV": "production",
+        "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin",
         "DEBUG": "electron-builder,electron-builder:*",
     },
     native_addons = {
