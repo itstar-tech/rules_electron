@@ -788,6 +788,8 @@ async function main() {
   process.env.HOME = homeDir;
   process.env.XDG_CACHE_HOME = path.join(homeDir, ".cache");
   process.env.XDG_CONFIG_HOME = path.join(homeDir, ".config");
+  process.env.npm_config_cache = path.join(stage, "npm-cache");
+  process.env.npm_config_update_notifier = "false";
   if (!process.env.SOURCE_DATE_EPOCH) {
     process.env.SOURCE_DATE_EPOCH = "946684800";
   }
