@@ -1,0 +1,4 @@
+docs/api/*.md linguist-generated=true
+
+.github export-ignore
+.bcr export-ignore

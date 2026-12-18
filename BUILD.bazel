@@ -11,5 +11,10 @@ bzl_library(
     name = "defs",
     srcs = ["defs.bzl"],
     visibility = ["//visibility:public"],
-    deps = ["//private:app"],
+    deps = [
+        "//private:addon",
+        "//private:app",
+        "//private:builder",
+        "//private:dev",
+    ],
 )

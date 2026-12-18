@@ -1,5 +1,7 @@
+load("@bazel_skylib//rules:build_test.bzl", "build_test")
 load("@npm//:defs.bzl", "npm_link_all_packages")
 load("@rules_electron//:defs.bzl", "electron_app", "electron_dev")
+load(":runner_tools.bzl", "RUNNER_TOOLS")
 
 npm_link_all_packages(name = "node_modules")
 
@@ -17,8 +19,14 @@ electron_app(
         "NODE_ENV": "production",
         "DEBUG": "electron-builder,electron-builder:*",
     },
+    native_addons = {
+        "linux-x64": {
+            "demo-addon": ["demo_addon.node"],
+        },
+    },
     node_modules = ":node_modules",
     package_json = "package.json",
+    runner_tools = RUNNER_TOOLS,
     targets = [
         "tar.gz",
         "appimage",
@@ -46,4 +54,14 @@ electron_dev(
     node_modules = [":node_modules"],
     package_json = "package.json",
     visibility = ["//visibility:public"],
+)
+
+build_test(
+    name = "smoke_test",
+    targets = [
+        ":app.dev",
+        ":demo.dev",
+        ":demo.package",
+        "@electron_node_headers//:node_api",
+    ],
 )

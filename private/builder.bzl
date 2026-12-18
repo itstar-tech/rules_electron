@@ -12,9 +12,11 @@ resources) and runs the packager driver, which invokes electron-builder with:
 
 The action declares "block-network": with the caches pre-populated the
 packaging makes no network request, and any unexpected fetch or profile
-write fails loudly. macOS signing targets (mas/pkg) still execute the host
-Xcode signing tools offline; building Windows NSIS from Linux/macOS requires
-Wine on the runner when icon stamping is enabled.
+write fails loudly. Disk image targets (dmg/mas/mas-dev/pkg) also declare
+"no-sandbox" to mount a volume and run the host Xcode signing tools; Bazel
+does not block the network for unsandboxed actions, so those stay offline
+only because their inputs are pre-pinned. Building Windows NSIS from
+Linux/macOS requires Wine on the runner when icon stamping is enabled.
 
 Output: a TreeArtifact holding the produced artifacts (.deb, .tar.gz,
 .appimage, .dmg, ...).
@@ -67,6 +69,14 @@ def _electron_builder_impl(ctx):
             d = f.dirname
             if d.endswith("/node_modules") and (nm_dir == None or len(d) < len(nm_dir)):
                 nm_dir = d
+        if nm_dir == None:
+            fail(
+                "electron_builder(%s): node_modules exposes no file directly under a node_modules directory.\n" % ctx.label.name +
+                "Link packages in BUILD.bazel with:\n" +
+                '  load("@npm//:defs.bzl", "npm_link_all_packages")\n' +
+                '  npm_link_all_packages(name = "node_modules")\n' +
+                'and pass node_modules = ":node_modules" to electron_app().',
+            )
         args.add("--node_modules", nm_dir)
         args.add("--seven_zip", nm_dir + "/7zip-bin")
 
@@ -130,7 +140,8 @@ electron_builder = rule(
         ),
         "arch": attr.string(
             default = "x64",
-            doc = "Target architecture: x64, arm64, ia32, universal.",
+            doc = "Target architecture: x64, arm64, ia32, armv7l, universal.",
+            values = ["x64", "arm64", "ia32", "armv7l", "universal"],
         ),
         "builder_cache": attr.label_list(
             allow_files = True,
@@ -166,7 +177,8 @@ electron_builder = rule(
             doc = "Extra environment variables for electron-builder.",
         ),
         "native_addons": attr.label_keyed_string_dict(
-            doc = ".node targets injected into the staged node_modules, valued by their npm package name.",
+            allow_files = True,
+            doc = ".node files or targets injected into the staged node_modules, valued by their npm package name.",
         ),
         "node_modules": attr.label(
             doc = "The linked node_modules target of the app.",
@@ -181,7 +193,7 @@ electron_builder = rule(
             doc = "package.json (used for app metadata).",
         ),
         "renderer_entrypoints": attr.string_list(
-            default = ["index.html", "welcomeScreen.html"],
+            default = ["index.html"],
             doc = "HTML entrypoints (renderer-root-relative) validated after staging.",
         ),
         "renderer_subdir": attr.string(

@@ -19,8 +19,14 @@ js_library(
             "@platforms//cpu:" + cpu,
         ],
     )
-    for os in ["linux", "macos"]
-    for cpu in ["aarch64", "x86_64"]
+    for os in [
+        "linux",
+        "macos",
+    ]
+    for cpu in [
+        "aarch64",
+        "x86_64",
+    ]
 ]
 
 alias(
