@@ -20,6 +20,11 @@ electron_app(
         "DEBUG": "electron-builder,electron-builder:*",
     },
     node_modules = ":node_modules",
+    native_addons = {
+        "linux-x64": {
+            "demo-addon": ["demo_addon.node"],
+        },
+    },
     package_json = "package.json",
     runner_tools = RUNNER_TOOLS,
     targets = [
