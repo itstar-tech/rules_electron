@@ -53,19 +53,21 @@ def _tool_labels(required_tools, builder_tools):
             labels.append(builder_tools + "//:" + host_bundle)
     return labels
 
+_HOST_ZIPS = [
+    (platform, arch)
+    for platform in ("linux", "macos", "windows")
+    for arch in ("x64", "arm64")
+]
+
 def _host_electron_zip(electron_cache):
-    """A select() over the host OS picking the cached Electron zip, or None."""
+    """A select() over the host OS and CPU picking the cached Electron zip, or None."""
     if not electron_cache:
         return None
-    branches = {}
-    for os_label, key in [
-        ("@platforms//os:linux", "zip_linux_x64"),
-        ("@platforms//os:macos", "zip_macos_arm64"),
-        ("@platforms//os:windows", "zip_windows_x64"),
-    ]:
-        branches[os_label] = electron_cache + "//:" + key
-    branches["//conditions:default"] = electron_cache + "//:zip_linux_x64"
-    return select(branches)
+    return select({
+        Label("//private:host_%s_%s" % (platform, arch)): "%s//:zip_%s_%s" % (electron_cache, platform, arch)
+        for platform, arch in _HOST_ZIPS
+    }, no_match_error = "electron_app: the dev target needs an Electron zip for the host, and only " +
+                        "linux, macos and windows on x86_64 or aarch64 are supported.")
 
 def electron_app(
         name,

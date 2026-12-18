@@ -71,11 +71,11 @@ Remaining platform requirements (offline, host-provided): macOS signing identiti
 
 ## Dev target
 
-`bazel run //:my.dev` stages the bundles into `dist/`, the `resources` at their package-relative paths, rewrites the staged `package.json` `main` to `app_main`, extracts the pinned Electron zip for the host platform (pass the host entry of `electron_caches` via a `select()`), symlinks the linked `node_modules`, and launches the app. Stdio is inherited and `Ctrl+C` reaches the app. The stage is removed on exit.
+`bazel run //:my.dev` stages the bundles into `dist/`, the `resources` at their package-relative paths, rewrites the staged `package.json` `main` to `app_main`, extracts the pinned Electron zip for the host OS and CPU (`electron_app` selects it from `electron_cache`; a bare `electron_dev` takes it via a `select()`), symlinks the linked `node_modules`, and launches the app. Stdio is inherited and `Ctrl+C` reaches the app. The stage is removed on exit.
 
 Requirements:
 
-- `electron_caches` must include the host platform's entry (the dev target picks it with a `select()` on OS).
+- `electron_caches` must include the host's platform and arch (the dev target picks it with a `select()` on OS and CPU).
 - `7zip-bin` must be a dependency of the app (the packager and dev launcher use `7za` to extract the pinned toolsets).
 
 ### HMR with a dev server
