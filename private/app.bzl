@@ -223,7 +223,7 @@ def electron_app(
     packager_name = app_name + ".packager"
     js_binary(
         name = packager_name,
-        entry_point = "@rules_electron//private/tools:packager_mjs",
+        entry_point = Label("//private/tools:packager_mjs"),
         data = [node_modules] + [node_modules + "/" + tool for tool in runner_tools],
         env = {"BAZEL_BINDIR": "."},
         visibility = visibility,
