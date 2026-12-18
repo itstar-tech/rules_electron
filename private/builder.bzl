@@ -69,6 +69,14 @@ def _electron_builder_impl(ctx):
             d = f.dirname
             if d.endswith("/node_modules") and (nm_dir == None or len(d) < len(nm_dir)):
                 nm_dir = d
+        if nm_dir == None:
+            fail(
+                "electron_builder(%s): node_modules exposes no file directly under a node_modules directory.\n" % ctx.label.name +
+                "Link packages in BUILD.bazel with:\n" +
+                '  load("@npm//:defs.bzl", "npm_link_all_packages")\n' +
+                '  npm_link_all_packages(name = "node_modules")\n' +
+                'and pass node_modules = ":node_modules" to electron_app().',
+            )
         args.add("--node_modules", nm_dir)
         args.add("--seven_zip", nm_dir + "/7zip-bin")
 
