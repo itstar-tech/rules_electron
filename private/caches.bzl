@@ -145,6 +145,8 @@ electron_caches = module_extension(
     },
 )
 
+_CC_LIBRARY_BZL = str(Label("@rules_cc//cc:cc_library.bzl"))
+
 _HEADERS_SHAS = {
     "29.3.0": "25a44510bd7de8b085b1bccdc353d0745b76ae49b26f0760a5518ddb1e95bbea",
     "37.6.1": "9436cc46b45139cba2bc785776abd9884bc927ee43140a387c6574242d7ff05b",
@@ -171,6 +173,8 @@ def _node_headers_impl(rctx):
     rctx.file(
         "BUILD.bazel",
         "\n".join([
+            "load(\"%s\", \"cc_library\")" % _CC_LIBRARY_BZL,
+            "",
             "filegroup(",
             "    name = \"node_api_h\",",
             "    srcs = [\"include/node/node_api.h\"],",
@@ -183,6 +187,7 @@ def _node_headers_impl(rctx):
             "    includes = [\"include/node\"],",
             "    visibility = [\"//visibility:public\"],",
             ")",
+            "",
         ]),
     )
 
