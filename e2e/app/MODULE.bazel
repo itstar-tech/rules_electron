@@ -47,3 +47,10 @@ caches.cache(
     },
 )
 use_repo(caches, "electron_cache_v37_6_1")
+
+node_headers = use_repo_rule("@rules_electron//:extensions.bzl", "node_headers")
+
+node_headers(
+    name = "electron_node_headers",
+    version = "37.6.1",
+)

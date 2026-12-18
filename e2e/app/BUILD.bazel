@@ -55,5 +55,6 @@ build_test(
         ":app.dev",
         ":demo.dev",
         ":demo.package",
+        "@electron_node_headers//:node_api",
     ],
 )
