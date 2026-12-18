@@ -169,7 +169,7 @@ def electron_app(
     if runner_tools == None:
         runner_tools = ["electron-builder", "7zip-bin"]
     if "7zip-bin" not in runner_tools:
-        runner_tools.append("7zip-bin")
+        runner_tools = runner_tools + ["7zip-bin"]
     if scripts == None:
         scripts = []
     if resources == None:
