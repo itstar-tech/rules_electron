@@ -117,7 +117,7 @@ Creates all targets for an Electron application.
 | <a id="electron_app-dev_server"></a>dev_server |  Executable serving the renderer with HMR for the dev target (e.g. a rules_vite vite_run target). The dev target starts it, waits for dev_server_url and launches Electron with the URL exported as dev_server_env; the renderer bundle is not staged. Packaging is unaffected.   |  `None` |
 | <a id="electron_app-dev_server_url"></a>dev_server_url |  URL the dev server answers on.   |  `"http://localhost:5173"` |
 | <a id="electron_app-dev_server_env"></a>dev_server_env |  Environment variable carrying the URL into the main process, which must load it instead of the staged renderer.   |  `"VITE_DEV_SERVER_URL"` |
-| <a id="electron_app-native_addons"></a>native_addons |  Dict arch -> {npm package name: [node_addon targets]}. Only macOS targets consume addons.   |  `None` |
+| <a id="electron_app-native_addons"></a>native_addons |  Dict key -> {npm package name: [addon files or targets]}. The key is the arch for macOS targets ("arm64") and "<platform>-<arch>" for the others ("windows-x64", "linux-arm64"), so a prebuilt Windows addon never reaches a macOS package.   |  `None` |
 | <a id="electron_app-dev_native_addons"></a>dev_native_addons |  Dict {npm package name: [addon targets]} for the dev target, which runs on the host: e.g. host-built addons while native_addons holds cross-compiled ones per arch. Defaults to every addon of native_addons.   |  `None` |
 | <a id="electron_app-visibility"></a>visibility |  Standard visibility (None = package default).   |  `None` |
 | <a id="electron_app-kwargs"></a>kwargs |  Forwarded to the generated rules.   |  none |

@@ -154,8 +154,10 @@ def electron_app(
         dev_server_url: URL the dev server answers on.
         dev_server_env: Environment variable carrying the URL into the main
             process, which must load it instead of the staged renderer.
-        native_addons: Dict arch -> {npm package name: [node_addon targets]}.
-            Only macOS targets consume addons.
+        native_addons: Dict key -> {npm package name: [addon files or targets]}.
+            The key is the arch for macOS targets ("arm64") and
+            "<platform>-<arch>" for the others ("windows-x64", "linux-arm64"),
+            so a prebuilt Windows addon never reaches a macOS package.
         dev_native_addons: Dict {npm package name: [addon targets]} for the
             dev target, which runs on the host: e.g. host-built addons while
             native_addons holds cross-compiled ones per arch. Defaults to
@@ -295,14 +297,13 @@ def electron_app(
                 builder_kwargs["target_compatible_with"] = ["@platforms//os:macos"]
             elif plat == "macos":
                 builder_kwargs["codesign"] = Label("//private/tools:rcodesign")
-            if plat == "macos":
-                addons = (native_addons or {}).get(arch)
-                if addons:
-                    builder_kwargs["native_addons"] = {
-                        label: pkg
-                        for pkg, labels in addons.items()
-                        for label in labels
-                    }
+            addons = (native_addons or {}).get(arch if plat == "macos" else "%s-%s" % (plat, arch))
+            if addons:
+                builder_kwargs["native_addons"] = {
+                    label: pkg
+                    for pkg, labels in addons.items()
+                    for label in labels
+                }
             if electron_cache:
                 builder_kwargs["electron_cache"] = electron_cache + "//:zip_" + cache_key.replace("-", "_")
             if required_tools:
