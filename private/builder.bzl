@@ -177,7 +177,8 @@ electron_builder = rule(
             doc = "Extra environment variables for electron-builder.",
         ),
         "native_addons": attr.label_keyed_string_dict(
-            doc = ".node targets injected into the staged node_modules, valued by their npm package name.",
+            allow_files = True,
+            doc = ".node files or targets injected into the staged node_modules, valued by their npm package name.",
         ),
         "node_modules": attr.label(
             doc = "The linked node_modules target of the app.",

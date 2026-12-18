@@ -175,6 +175,7 @@ _electron_dev = rule(
                   "ship with).",
         ),
         "native_addons": attr.label_keyed_string_dict(
+            allow_files = True,
             doc = ".node files injected into the staged node_modules, keyed by " +
                   "package name.",
         ),
