@@ -64,7 +64,7 @@ electron_app(
 Key rules:
 - `name` must end with `_app` (e.g. `desktop_app` creates `desktop.dev`, `desktop.package`, `desktop.package.linux`, `desktop.package.tar_gz.x64`, `desktop.package.appimage.x64`).
 - `targets` accepts platform prefixes `linux:`, `mac:`, `win:` when a target name is shared across platforms (for example `mac:zip` vs Windows `zip`).
-- Linux, Windows, and `mac:zip` / `mac:tar.gz` targets package completely offline (`block-network: 1`) on Linux runners. `dmg`, `mas`, `mas-dev`, and `pkg` require a macOS host.
+- Linux, Windows, and `mac:zip` / `mac:tar.gz` targets package completely offline (`block-network: 1`) on Linux runners. `dmg`, `mas`, `mas-dev`, and `pkg` require a macOS host and run unsandboxed, where Bazel does not block the network (they stay offline because every input is pinned).
 
 ## 3. Add live HMR with `rules_vite` (optional)
 

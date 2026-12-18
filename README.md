@@ -63,7 +63,7 @@ Every input that `electron-builder` would download is pre-pinned by SHA-256 and 
 
 Linux and Windows packaging actions run sandboxed with `block-network`: `HOME`/`XDG` are redirected into the staging area, a missing toolset fails the build naming it, and a post-run receipt fails the build if anything wrote to the redirected profile.
 
-macOS `dmg`/`mas`/`pkg` targets mount and write a disk image volume and run host signing/`productbuild` tools, so they waive the sandbox while staying offline (`block-network` still enforced) and keeping `HOME` redirection.
+macOS `dmg`/`mas`/`pkg` targets mount and write a disk image volume and run host signing/`productbuild` tools, so they run without the sandbox. Bazel does not block the network for unsandboxed actions: these targets stay offline only because every input is pre-pinned, and they keep `HOME` redirection and the profile receipt.
 
 Remaining platform requirements (offline, host-provided): macOS signing identities for signed `mas`/`pkg` builds, and Wine for Windows icon stamping from Linux/macOS (disabled by default; `ELECTRON_BUILDER_WINE=1` re-enables it on runners that have Wine).
 

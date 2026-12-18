@@ -12,9 +12,11 @@ resources) and runs the packager driver, which invokes electron-builder with:
 
 The action declares "block-network": with the caches pre-populated the
 packaging makes no network request, and any unexpected fetch or profile
-write fails loudly. macOS signing targets (mas/pkg) still execute the host
-Xcode signing tools offline; building Windows NSIS from Linux/macOS requires
-Wine on the runner when icon stamping is enabled.
+write fails loudly. Disk image targets (dmg/mas/mas-dev/pkg) also declare
+"no-sandbox" to mount a volume and run the host Xcode signing tools; Bazel
+does not block the network for unsandboxed actions, so those stay offline
+only because their inputs are pre-pinned. Building Windows NSIS from
+Linux/macOS requires Wine on the runner when icon stamping is enabled.
 
 Output: a TreeArtifact holding the produced artifacts (.deb, .tar.gz,
 .appimage, .dmg, ...).
