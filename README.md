@@ -46,7 +46,7 @@ electron_app(
 )
 ```
 
-Run `bazel build //:my.package` for Linux/Windows artifacts, `bazel build //:my.package.macos` for macOS artifacts, or `bazel run //:my.dev` to launch in development mode (`electron_app` strips the required `_app` suffix from `name` when generating targets). See `e2e/app` for a complete working module and [docs/api/defs.md](docs/api/defs.md) for the full API reference (or [llms.txt](llms.txt) for a concise agent reference).
+Run `bazel build //:my.package` for Linux/Windows artifacts and macOS archives (`mac:zip`, `mac:tar.gz`), `bazel build //:my.package.macos` for macOS artifacts, or `bazel run //:my.dev` to launch in development mode (`electron_app` strips the required `_app` suffix from `name` when generating targets). See `e2e/app` for a complete working module and [docs/api/defs.md](docs/api/defs.md) for the full API reference (or [llms.txt](llms.txt) for a concise agent reference).
 
 ## Rules
 

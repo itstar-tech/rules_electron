@@ -14,11 +14,7 @@ SHASUMS256.txt file itself).
 node_headers: the Node headers tarballs for compiling N-API addons against
 a given Electron release line (published at electronjs.org/headers).
 
-builder_tools: the packaging toolsets electron-builder downloads on demand
-(AppImage, WinCodeSign, NSIS, dmgbuild), pre-pinned so packaging runs with
-the network blocked. Sources: electron-userland/electron-builder-binaries
-releases; the dmgbuild sha256s are the ones embedded in electron-builder's
-own dmgUtil.ts.
+The builder_tools extension lives in tools.bzl.
 """
 
 def _is_exact_version(spec):

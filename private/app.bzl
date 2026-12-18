@@ -7,7 +7,8 @@ Creates the standard target family for one app:
 - <name>.package.<target>.<arch>  packaged artifact per electron-builder target
 - <name>.package.<target>       one target across all archs
 - <name>.package.<platform>     all artifacts of a platform (linux/macos/windows)
-- <name>.package                linux + windows artifacts (CI defaults)
+- <name>.package                linux + windows artifacts, plus macOS archives
+                                (mac:zip, mac:tar.gz) that package on any host
 
 The app's bundles are inputs, not generated here: webpack (aspect_rules_webpack),
 vite (rules_vite), or plain filegroups all work: whatever produces the dist
@@ -182,8 +183,6 @@ def electron_app(
         archs = ["x64"]
     if env == None:
         env = {"NODE_ENV": "production"}
-    if electron_cache == None:
-        electron_cache = None
     if packaged_node_modules == None:
         packaged_node_modules = []
     if dev_args == None:
