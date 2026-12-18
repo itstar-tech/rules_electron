@@ -74,7 +74,7 @@ _builder_tools_repo = repository_rule(
 )
 
 def _builder_tools_ext_impl(module_ctx):
-    for _mod in module_ctx.modules:
+    if any([mod.tags.builder for mod in module_ctx.modules]):
         _builder_tools_repo(name = "electron_builder_tools")
     return module_ctx.extension_metadata(reproducible = True)
 
@@ -83,7 +83,8 @@ builder_tools = module_extension(
     tag_classes = {
         "builder": tag_class(
             doc = "Declares the pinned packaging toolset repository " +
-                  "(@electron_builder_tools). Declare once.",
+                  "(@electron_builder_tools). Any number of modules may " +
+                  "declare it; the repository is created once.",
         ),
     },
 )
