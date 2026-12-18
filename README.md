@@ -20,9 +20,11 @@ builder_tools.builder()
 use_repo(builder_tools, "electron_builder_tools")
 
 caches = use_extension("@rules_electron//:extensions.bzl", "electron_caches")
-caches.cache(package_json = "//:package.json", platforms = {"linux": ["x64"], "macos": ["arm64"]})
+caches.cache(package_json = "//:package.json", platforms = {"linux": ["x64", "arm64"], "macos": ["x64", "arm64"]})
 use_repo(caches, "electron_cache_v37_6_1")
 ```
+
+`platforms` must list every platform and arch the app packages: here `tar.gz`/`appimage` (Linux) and `dmg` (macOS) for `x64` and `arm64`.
 
 ```starlark
 # BUILD.bazel
