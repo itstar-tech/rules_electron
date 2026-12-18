@@ -128,24 +128,46 @@ def _shasum_for(shasums_content, filename):
     )
 
 def _electron_caches_impl(module_ctx):
-    seen = {}
+    caches = {}
     for mod in module_ctx.modules:
         for tag in mod.tags.cache:
             version = _read_electron_version(
                 module_ctx.read(module_ctx.path(tag.package_json)),
                 tag.package_json,
             )
-            if version in seen:
-                continue
-            seen[version] = tag.package_json
-            repo_name = "electron_cache_v" + version.replace(".", "_")
-            _electron_cache_repo(
-                name = repo_name,
-                platforms = tag.platforms,
-                version = version,
-                mirror = tag.mirror,
-                shasums_sha256 = tag.shasums_sha256,
-            )
+            cache = caches.setdefault(version, {
+                "mirror": tag.mirror,
+                "package_json": tag.package_json,
+                "platforms": {},
+                "shasums_sha256": tag.shasums_sha256,
+            })
+            for attr_name in ("mirror", "shasums_sha256"):
+                if getattr(tag, attr_name) != cache[attr_name]:
+                    fail(
+                        "electron_caches: Electron %s is declared by %s and %s with different %s (%r vs %r).\n" % (
+                            version,
+                            cache["package_json"],
+                            tag.package_json,
+                            attr_name,
+                            cache[attr_name],
+                            getattr(tag, attr_name),
+                        ) +
+                        "Give every caches.cache() tag of the same Electron version the same %s." % attr_name,
+                    )
+            for platform, archs in tag.platforms.items():
+                merged = cache["platforms"].setdefault(platform, [])
+                for arch in archs:
+                    if arch not in merged:
+                        merged.append(arch)
+
+    for version, cache in caches.items():
+        _electron_cache_repo(
+            name = "electron_cache_v" + version.replace(".", "_"),
+            platforms = cache["platforms"],
+            version = version,
+            mirror = cache["mirror"],
+            shasums_sha256 = cache["shasums_sha256"],
+        )
 
 electron_caches = module_extension(
     implementation = _electron_caches_impl,
