@@ -2,7 +2,6 @@ module(
     name = "rules_electron",
     version = "0.1.0",
     bazel_compatibility = [">=8.0.0"],
-    compatibility_level = 1,
 )
 
 bazel_dep(name = "aspect_rules_js", version = "3.1.2")
