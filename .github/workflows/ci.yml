@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    uses: bazel-contrib/.github/.github/workflows/bazel.yaml@v7.6.0
+    with:
+      bazel_versions: '["9.x", "8.x"]'
+      folders: |
+        [
+          ".",
+          "e2e/app"
+        ]
+      exclude: |
+        [
+          {"bzlmodEnabled": false},
+          {"os": "windows-latest"},
+          {"os": "macos-latest", "folder": "e2e/app"}
+        ]

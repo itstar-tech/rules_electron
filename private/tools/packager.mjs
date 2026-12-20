@@ -653,11 +653,13 @@ function auditRedirectedHomeStayedEmpty(homeDir) {
         "packager: non-hermetic write detected in the redirected HOME: " + entry,
     );
   }
-  if (nonHermeticWrites.length === 0) {
-    console.log("[packager] hermeticity receipt: redirected HOME stayed empty");
-  } else {
-    process.exitCode = 1;
+  if (nonHermeticWrites.length > 0) {
+    throw new Error(
+        "packager: " + nonHermeticWrites.length +
+        " non-hermetic write(s) in the redirected HOME; failing the build",
+    );
   }
+  console.log("[packager] hermeticity receipt: redirected HOME stayed empty");
 }
 
 async function main() {
@@ -729,9 +731,7 @@ async function main() {
     fs.mkdirSync(rendererTargetDir, { recursive: true });
     copyRecursive(rendererAbs, rendererTargetDir);
     const expected = argList("renderer_entrypoint");
-    const entrypoints = expected.length
-      ? expected
-      : ["index.html", "welcomeScreen.html"];
+    const entrypoints = expected.length ? expected : ["index.html"];
     for (const entrypoint of entrypoints) {
       const rendererEntrypoint = path.join(rendererTargetDir, entrypoint);
       if (!fs.existsSync(rendererEntrypoint)) {
@@ -790,6 +790,8 @@ async function main() {
   process.env.HOME = homeDir;
   process.env.XDG_CACHE_HOME = path.join(homeDir, ".cache");
   process.env.XDG_CONFIG_HOME = path.join(homeDir, ".config");
+  process.env.npm_config_cache = path.join(stage, "npm-cache");
+  process.env.npm_config_update_notifier = "false";
   if (!process.env.SOURCE_DATE_EPOCH) {
     process.env.SOURCE_DATE_EPOCH = "946684800";
   }
@@ -835,11 +837,18 @@ async function main() {
     x64: Arch.x64,
     arm64: Arch.arm64,
     ia32: Arch.ia32,
+    armv7l: Arch.armv7l,
     universal: Arch.universal,
   };
   const plat = platformMap[platKey];
   if (!plat) throw new Error("Unknown platform for target: " + target);
-  const archEnum = archMap[arch] || Arch.x64;
+  const archEnum = archMap[arch];
+  if (archEnum === undefined) {
+    throw new Error(
+        "Unknown arch: " + arch + " (expected one of " +
+        Object.keys(archMap).join(", ") + ")",
+    );
+  }
   stageDefaultPlatformIconCopyWhenUnset(stage, platKey, rawConfig);
   const electronBuilderTargets = plat.createTarget(builderTarget, archEnum);
   const opts = {
