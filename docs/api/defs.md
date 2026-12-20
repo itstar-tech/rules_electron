@@ -25,19 +25,19 @@ electron_builder(<a href="#electron_builder-name">name</a>, <a href="#electron_b
 | <a id="electron_builder-name"></a>name |  A unique name for this target.   | <a href="https://bazel.build/concepts/labels#target-names">Name</a> | required |  |
 | <a id="electron_builder-resources"></a>resources |  Additional resource files/dirs staged preserving their package-relative paths.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 | <a id="electron_builder-app_main"></a>app_main |  Main-process entry point inside the package.   | String | optional |  `"index.js"`  |
-| <a id="electron_builder-arch"></a>arch |  Target architecture: x64, arm64, ia32, universal.   | String | optional |  `"x64"`  |
+| <a id="electron_builder-arch"></a>arch |  Target architecture: x64, arm64, ia32, armv7l, universal.   | String | optional |  `"x64"`  |
 | <a id="electron_builder-builder_cache"></a>builder_cache |  The pinned packaging toolset archives (@electron_builder_tools filegroups); pre-populates ELECTRON_BUILDER_CACHE so no toolset is downloaded.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 | <a id="electron_builder-bundles"></a>bundles |  Bundle output directories staged into dist/ (main, preload, renderer).   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 | <a id="electron_builder-codesign"></a>codesign |  rcodesign for macOS targets packaged off a Mac: the app is signed ad hoc before archiving, since Apple Silicon kills an arm64 binary whose signature no longer matches.   | <a href="https://bazel.build/concepts/labels">Label</a> | optional |  `None`  |
 | <a id="electron_builder-config"></a>config |  electron-builder.json config file.   | <a href="https://bazel.build/concepts/labels">Label</a> | required |  |
 | <a id="electron_builder-electron_cache"></a>electron_cache |  The pinned Electron zip (electron_caches extension); pre-populates ELECTRON_CACHE so the binary is never downloaded.   | <a href="https://bazel.build/concepts/labels">Label</a> | optional |  `None`  |
 | <a id="electron_builder-extra_env"></a>extra_env |  Extra environment variables for electron-builder.   | <a href="https://bazel.build/rules/lib/core/dict">Dictionary: String -> String</a> | optional |  `{}`  |
-| <a id="electron_builder-native_addons"></a>native_addons |  .node targets injected into the staged node_modules, valued by their npm package name.   | <a href="https://bazel.build/rules/lib/core/dict">Dictionary: Label -> String</a> | optional |  `{}`  |
+| <a id="electron_builder-native_addons"></a>native_addons |  .node files or targets injected into the staged node_modules, valued by their npm package name.   | <a href="https://bazel.build/rules/lib/core/dict">Dictionary: Label -> String</a> | optional |  `{}`  |
 | <a id="electron_builder-node_modules"></a>node_modules |  The linked node_modules target of the app.   | <a href="https://bazel.build/concepts/labels">Label</a> | optional |  `None`  |
 | <a id="electron_builder-package_json"></a>package_json |  package.json (used for app metadata).   | <a href="https://bazel.build/concepts/labels">Label</a> | required |  |
 | <a id="electron_builder-packaged_node_modules"></a>packaged_node_modules |  Extra npm package names force-shipped into the package node_modules (runtime requires the files matcher would drop).   | List of strings | optional |  `[]`  |
 | <a id="electron_builder-renderer_bundle"></a>renderer_bundle |  Bundle staged at dist/<renderer_subdir>/ instead of the dist root.   | <a href="https://bazel.build/concepts/labels">Label</a> | optional |  `None`  |
-| <a id="electron_builder-renderer_entrypoints"></a>renderer_entrypoints |  HTML entrypoints (renderer-root-relative) validated after staging.   | List of strings | optional |  `["index.html", "welcomeScreen.html"]`  |
+| <a id="electron_builder-renderer_entrypoints"></a>renderer_entrypoints |  HTML entrypoints (renderer-root-relative) validated after staging.   | List of strings | optional |  `["index.html"]`  |
 | <a id="electron_builder-renderer_subdir"></a>renderer_subdir |  dist/ subdirectory where the renderer bundle lands ('.' = dist root).   | String | optional |  `"renderer"`  |
 | <a id="electron_builder-runner"></a>runner |  js_binary target wrapping the packager driver with the app's node_modules.   | <a href="https://bazel.build/concepts/labels">Label</a> | required |  |
 | <a id="electron_builder-scripts"></a>scripts |  electron-builder lifecycle scripts (afterpack, afterSign, afterAllArtifactBuild).   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
@@ -101,7 +101,7 @@ Creates all targets for an Electron application.
 | <a id="electron_app-bundles"></a>bundles |  Dict kind -> bundle output label staged into dist/ (contents merged; webpack bundles, vite outputs, or filegroups).   |  none |
 | <a id="electron_app-renderer"></a>renderer |  Optional label staged at dist/<renderer_subdir>/ instead of the dist root (e.g. a vite output that owns its layout).   |  `None` |
 | <a id="electron_app-renderer_subdir"></a>renderer_subdir |  dist/ subdirectory for the renderer ('renderer' by default, '.' to keep the renderer's own layout).   |  `"renderer"` |
-| <a id="electron_app-renderer_entrypoints"></a>renderer_entrypoints |  HTML entrypoints (renderer-root-relative) validated after staging. Default: index.html + welcomeScreen.html.   |  `None` |
+| <a id="electron_app-renderer_entrypoints"></a>renderer_entrypoints |  HTML entrypoints (renderer-root-relative) validated after staging. Default: index.html.   |  `None` |
 | <a id="electron_app-app_main"></a>app_main |  Main-process entry inside the package ('index.js' default; '.webpack/main' for forge layouts, 'electron/main.js' for plain-JS mains).   |  `"index.js"` |
 | <a id="electron_app-runner_tools"></a>runner_tools |  npm packages the packager needs at runtime. Default: electron-builder + 7zip-bin (fuses-flipping apps add @electron/fuses); 7zip-bin is always appended (it extracts the packaging toolsets) and must be a dependency of the app.   |  `None` |
 | <a id="electron_app-scripts"></a>scripts |  electron-builder lifecycle scripts (afterpack, afterSign, afterAllArtifactBuild); *.bazel.js variants are wired automatically.   |  `None` |
@@ -117,8 +117,8 @@ Creates all targets for an Electron application.
 | <a id="electron_app-dev_server"></a>dev_server |  Executable serving the renderer with HMR for the dev target (e.g. a rules_vite vite_run target). The dev target starts it, waits for dev_server_url and launches Electron with the URL exported as dev_server_env; the renderer bundle is not staged. Packaging is unaffected.   |  `None` |
 | <a id="electron_app-dev_server_url"></a>dev_server_url |  URL the dev server answers on.   |  `"http://localhost:5173"` |
 | <a id="electron_app-dev_server_env"></a>dev_server_env |  Environment variable carrying the URL into the main process, which must load it instead of the staged renderer.   |  `"VITE_DEV_SERVER_URL"` |
-| <a id="electron_app-native_addons"></a>native_addons |  Dict arch -> {npm package name: [node_addon targets]}. Only macOS targets consume addons.   |  `None` |
-| <a id="electron_app-dev_native_addons"></a>dev_native_addons |  Dict {npm package name: [addon targets]} for the dev target, which runs on the host: e.g. host-built addons while native_addons holds cross-compiled ones per arch. Defaults to every addon of native_addons.   |  `None` |
+| <a id="electron_app-native_addons"></a>native_addons |  Dict key -> {npm package name: [addon files or targets]}. The key is the arch for macOS targets ("arm64") and "<platform>-<arch>" for the others ("windows-x64", "linux-arm64"), so a prebuilt Windows addon never reaches a macOS package.   |  `None` |
+| <a id="electron_app-dev_native_addons"></a>dev_native_addons |  Dict {npm package name: [addon files or targets]} for the dev target, which runs on the host: e.g. host-built addons while native_addons holds cross-compiled ones per arch. Defaults to the native_addons entry of the host's platform and arch.   |  `None` |
 | <a id="electron_app-visibility"></a>visibility |  Standard visibility (None = package default).   |  `None` |
 | <a id="electron_app-kwargs"></a>kwargs |  Forwarded to the generated rules.   |  none |
 

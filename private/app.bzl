@@ -7,7 +7,8 @@ Creates the standard target family for one app:
 - <name>.package.<target>.<arch>  packaged artifact per electron-builder target
 - <name>.package.<target>       one target across all archs
 - <name>.package.<platform>     all artifacts of a platform (linux/macos/windows)
-- <name>.package                linux + windows artifacts (CI defaults)
+- <name>.package                linux + windows artifacts, plus macOS archives
+                                (mac:zip, mac:tar.gz) that package on any host
 
 The app's bundles are inputs, not generated here: webpack (aspect_rules_webpack),
 vite (rules_vite), or plain filegroups all work: whatever produces the dist
@@ -53,18 +54,41 @@ def _tool_labels(required_tools, builder_tools):
             labels.append(builder_tools + "//:" + host_bundle)
     return labels
 
+_HOST_ZIPS = [
+    (platform, arch)
+    for platform in ("linux", "macos", "windows")
+    for arch in ("x64", "arm64")
+]
+
 def _host_electron_zip(electron_cache):
-    """A select() over the host OS picking the cached Electron zip, or None."""
+    """A select() over the host OS and CPU picking the cached Electron zip, or None."""
     if not electron_cache:
         return None
-    branches = {}
-    for os_label, key in [
-        ("@platforms//os:linux", "zip_linux_x64"),
-        ("@platforms//os:macos", "zip_macos_arm64"),
-        ("@platforms//os:windows", "zip_windows_x64"),
-    ]:
-        branches[os_label] = electron_cache + "//:" + key
-    branches["//conditions:default"] = electron_cache + "//:zip_linux_x64"
+    return select({
+        Label("//private:host_%s_%s" % (platform, arch)): "%s//:zip_%s_%s" % (electron_cache, platform, arch)
+        for platform, arch in _HOST_ZIPS
+    }, no_match_error = "electron_app: the dev target needs an Electron zip for the host, and only " +
+                        "linux, macos and windows on x86_64 or aarch64 are supported.")
+
+def _addons_by_label(addons_by_package):
+    return {
+        label: pkg
+        for pkg, labels in addons_by_package.items()
+        for label in labels
+    }
+
+def _native_addons_key(platform, arch):
+    return arch if platform == "macos" else "%s-%s" % (platform, arch)
+
+def _host_native_addons(native_addons):
+    """A select() over the host OS and CPU picking that host's native_addons entry."""
+    if not native_addons:
+        return {}
+    branches = {
+        Label("//private:host_%s_%s" % (platform, arch)): _addons_by_label(native_addons.get(_native_addons_key(platform, arch), {}))
+        for platform, arch in _HOST_ZIPS
+    }
+    branches["//conditions:default"] = {}
     return select(branches)
 
 def electron_app(
@@ -109,7 +133,7 @@ def electron_app(
         renderer_subdir: dist/ subdirectory for the renderer ('renderer' by
             default, '.' to keep the renderer's own layout).
         renderer_entrypoints: HTML entrypoints (renderer-root-relative)
-            validated after staging. Default: index.html + welcomeScreen.html.
+            validated after staging. Default: index.html.
         app_main: Main-process entry inside the package ('index.js' default;
             '.webpack/main' for forge layouts, 'electron/main.js' for
             plain-JS mains).
@@ -151,12 +175,14 @@ def electron_app(
         dev_server_url: URL the dev server answers on.
         dev_server_env: Environment variable carrying the URL into the main
             process, which must load it instead of the staged renderer.
-        native_addons: Dict arch -> {npm package name: [node_addon targets]}.
-            Only macOS targets consume addons.
-        dev_native_addons: Dict {npm package name: [addon targets]} for the
-            dev target, which runs on the host: e.g. host-built addons while
-            native_addons holds cross-compiled ones per arch. Defaults to
-            every addon of native_addons.
+        native_addons: Dict key -> {npm package name: [addon files or targets]}.
+            The key is the arch for macOS targets ("arm64") and
+            "<platform>-<arch>" for the others ("windows-x64", "linux-arm64"),
+            so a prebuilt Windows addon never reaches a macOS package.
+        dev_native_addons: Dict {npm package name: [addon files or targets]}
+            for the dev target, which runs on the host: e.g. host-built addons
+            while native_addons holds cross-compiled ones per arch. Defaults
+            to the native_addons entry of the host's platform and arch.
         visibility: Standard visibility (None = package default).
         **kwargs: Forwarded to the generated rules.
     """
@@ -165,11 +191,11 @@ def electron_app(
     app_name = name[:-4]
 
     if renderer_entrypoints == None:
-        renderer_entrypoints = ["index.html", "welcomeScreen.html"]
+        renderer_entrypoints = ["index.html"]
     if runner_tools == None:
         runner_tools = ["electron-builder", "7zip-bin"]
     if "7zip-bin" not in runner_tools:
-        runner_tools.append("7zip-bin")
+        runner_tools = runner_tools + ["7zip-bin"]
     if scripts == None:
         scripts = []
     if resources == None:
@@ -180,8 +206,6 @@ def electron_app(
         archs = ["x64"]
     if env == None:
         env = {"NODE_ENV": "production"}
-    if electron_cache == None:
-        electron_cache = None
     if packaged_node_modules == None:
         packaged_node_modules = []
     if dev_args == None:
@@ -201,16 +225,7 @@ def electron_app(
         dev_server_url = dev_server_url,
         dev_server_env = dev_server_env,
         env = env,
-        native_addons = {
-            label: pkg
-            for pkg, labels in dev_native_addons.items()
-            for label in labels
-        } if dev_native_addons != None else {
-            label: pkg
-            for arch, pkgs in (native_addons or {}).items()
-            for pkg, labels in pkgs.items()
-            for label in labels
-        },
+        native_addons = _addons_by_label(dev_native_addons) if dev_native_addons != None else _host_native_addons(native_addons),
         node_modules = [node_modules],
         packaged_node_modules = packaged_node_modules,
         package_json = package_json,
@@ -223,7 +238,7 @@ def electron_app(
     packager_name = app_name + ".packager"
     js_binary(
         name = packager_name,
-        entry_point = "@rules_electron//private/tools:packager_mjs",
+        entry_point = Label("//private/tools:packager_mjs"),
         data = [node_modules] + [node_modules + "/" + tool for tool in runner_tools],
         env = {"BAZEL_BINDIR": "."},
         visibility = visibility,
@@ -294,14 +309,9 @@ def electron_app(
                 builder_kwargs["target_compatible_with"] = ["@platforms//os:macos"]
             elif plat == "macos":
                 builder_kwargs["codesign"] = Label("//private/tools:rcodesign")
-            if plat == "macos":
-                addons = (native_addons or {}).get(arch)
-                if addons:
-                    builder_kwargs["native_addons"] = {
-                        label: pkg
-                        for pkg, labels in addons.items()
-                        for label in labels
-                    }
+            addons = (native_addons or {}).get(_native_addons_key(plat, arch))
+            if addons:
+                builder_kwargs["native_addons"] = _addons_by_label(addons)
             if electron_cache:
                 builder_kwargs["electron_cache"] = electron_cache + "//:zip_" + cache_key.replace("-", "_")
             if required_tools:

@@ -1,6 +1,7 @@
 load("@bazel_skylib//rules:build_test.bzl", "build_test")
 load("@npm//:defs.bzl", "npm_link_all_packages")
 load("@rules_electron//:defs.bzl", "electron_app", "electron_dev")
+load(":runner_tools.bzl", "RUNNER_TOOLS")
 
 npm_link_all_packages(name = "node_modules")
 
@@ -16,10 +17,17 @@ electron_app(
     electron_cache = "@electron_cache_v37_6_1",
     env = {
         "NODE_ENV": "production",
+        "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin",
         "DEBUG": "electron-builder,electron-builder:*",
+    },
+    native_addons = {
+        "linux-x64": {
+            "demo-addon": ["demo_addon.node"],
+        },
     },
     node_modules = ":node_modules",
     package_json = "package.json",
+    runner_tools = RUNNER_TOOLS,
     targets = [
         "tar.gz",
         "appimage",
@@ -55,5 +63,6 @@ build_test(
         ":app.dev",
         ":demo.dev",
         ":demo.package",
+        "@electron_node_headers//:node_api",
     ],
 )

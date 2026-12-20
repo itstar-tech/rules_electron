@@ -20,9 +20,11 @@ builder_tools.builder()
 use_repo(builder_tools, "electron_builder_tools")
 
 caches = use_extension("@rules_electron//:extensions.bzl", "electron_caches")
-caches.cache(package_json = "//:package.json", platforms = {"linux": ["x64"], "macos": ["arm64"]})
+caches.cache(package_json = "//:package.json", platforms = {"linux": ["x64", "arm64"], "macos": ["x64", "arm64"]})
 use_repo(caches, "electron_cache_v37_6_1")
 ```
+
+`platforms` must list every platform and arch the app packages: here `tar.gz`/`appimage` (Linux) and `dmg` (macOS) for `x64` and `arm64`.
 
 ```starlark
 # BUILD.bazel
@@ -44,7 +46,7 @@ electron_app(
 )
 ```
 
-Run `bazel build //:my.package` for Linux/Windows artifacts, `bazel build //:my.package.macos` for macOS artifacts, or `bazel run //:my.dev` to launch in development mode (`electron_app` strips the required `_app` suffix from `name` when generating targets). See `e2e/app` for a complete working module and [docs/api/defs.md](docs/api/defs.md) for the full API reference (or [llms.txt](llms.txt) for a concise agent reference).
+Run `bazel build //:my.package` for Linux/Windows artifacts and macOS archives (`mac:zip`, `mac:tar.gz`), `bazel build //:my.package.macos` for macOS artifacts, or `bazel run //:my.dev` to launch in development mode (`electron_app` strips the required `_app` suffix from `name` when generating targets). See `e2e/app` for a complete working module and [docs/api/defs.md](docs/api/defs.md) for the full API reference (or [llms.txt](llms.txt) for a concise agent reference).
 
 ## Rules
 
@@ -63,17 +65,17 @@ Every input that `electron-builder` would download is pre-pinned by SHA-256 and 
 
 Linux and Windows packaging actions run sandboxed with `block-network`: `HOME`/`XDG` are redirected into the staging area, a missing toolset fails the build naming it, and a post-run receipt fails the build if anything wrote to the redirected profile.
 
-macOS `dmg`/`mas`/`pkg` targets mount and write a disk image volume and run host signing/`productbuild` tools, so they waive the sandbox while staying offline (`block-network` still enforced) and keeping `HOME` redirection.
+macOS `dmg`/`mas`/`pkg` targets mount and write a disk image volume and run host signing/`productbuild` tools, so they run without the sandbox. Bazel does not block the network for unsandboxed actions: these targets stay offline only because every input is pre-pinned, and they keep `HOME` redirection and the profile receipt.
 
 Remaining platform requirements (offline, host-provided): macOS signing identities for signed `mas`/`pkg` builds, and Wine for Windows icon stamping from Linux/macOS (disabled by default; `ELECTRON_BUILDER_WINE=1` re-enables it on runners that have Wine).
 
 ## Dev target
 
-`bazel run //:my.dev` stages the bundles into `dist/`, the `resources` at their package-relative paths, rewrites the staged `package.json` `main` to `app_main`, extracts the pinned Electron zip for the host platform (pass the host entry of `electron_caches` via a `select()`), symlinks the linked `node_modules`, and launches the app. Stdio is inherited and `Ctrl+C` reaches the app. The stage is removed on exit.
+`bazel run //:my.dev` stages the bundles into `dist/`, the `resources` at their package-relative paths, rewrites the staged `package.json` `main` to `app_main`, extracts the pinned Electron zip for the host OS and CPU (`electron_app` selects it from `electron_cache`; a bare `electron_dev` takes it via a `select()`), symlinks the linked `node_modules`, and launches the app. Stdio is inherited and `Ctrl+C` reaches the app. The stage is removed on exit.
 
 Requirements:
 
-- `electron_caches` must include the host platform's entry (the dev target picks it with a `select()` on OS).
+- `electron_caches` must include the host's platform and arch (the dev target picks it with a `select()` on OS and CPU).
 - `7zip-bin` must be a dependency of the app (the packager and dev launcher use `7za` to extract the pinned toolsets).
 
 ### HMR with a dev server
@@ -122,4 +124,4 @@ Pin the port (`--strictPort`) so `dev_server_url` stays truthful: with Vite's de
 - **`packager: 7za required` / `7zip-bin not resolvable`**: add `7zip-bin` to `devDependencies` in `package.json`, regenerate `pnpm-lock.yaml`, and ensure `node_modules = ":node_modules"` is passed to `electron_app()`.
 - **macOS `dmg`/`mas`/`pkg` skipped or failing on Linux**: disk-image and Apple signing targets set `target_compatible_with = ["@platforms//os:macos"]` and waive the sandbox to mount DMG volumes and invoke host Xcode signing tools. Use `mac:zip` or `mac:tar.gz` to package macOS archives on Linux (signed ad hoc with `rcodesign`).
 - **Windows icon stamping on Linux/macOS**: Wine is disabled by default so Linux CI stays hermetic. Set `env = {"ELECTRON_BUILDER_WINE": "1"}` only on runners that provide Wine.
-- **`node_headers: no pinned sha256 for Electron <version>`**: `node_addon` compiles against Electron's Node headers pinned in `private/caches.bzl`. Use a supported Electron version or add the SHA-256 of `node-v<version>-headers.tar.gz` to `_HEADERS_SHAS`.
+- **`node_headers: no sha256 for Electron <version>`**: `node_addon` compiles against Electron's Node headers. rules_electron pins a few versions; for any other, pass the SHA-256 of `node-v<version>-headers.tar.gz` as `sha256` to `node_headers(...)` in `MODULE.bazel`.
